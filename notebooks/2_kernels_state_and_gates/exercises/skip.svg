@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 410" width="640" height="410" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+  <title id="t">Skip aan of uit: macro recall en accuracy</title>
+  <desc id="d">Gemiddelde over de afgeronde trials van de zoektocht. Skip uit (18 trials): macro recall 0,571 plus of min 0,015, accuracy 0,856 plus of min 0,040. Skip aan (32 trials): macro recall 0,555 plus of min 0,021, accuracy 0,816 plus of min 0,054. Dropout en learning rate varieerden mee.</desc>
+  <style>
+    .ink { fill: #0b0b0b; }
+    .ink2 { fill: #52514e; }
+    .grid { stroke: #e4e3df; stroke-width: 1; }
+    .base { stroke: #8a8984; stroke-width: 1; }
+    .err { stroke: #0b0b0b; stroke-width: 1.5; }
+    .s1 { fill: #2a78d6; }
+    .s2 { fill: #eb6834; }
+    @media (prefers-color-scheme: dark) {
+      .ink { fill: #f0efec; }
+      .ink2 { fill: #c3c2b7; }
+      .grid { stroke: #383835; }
+      .base { stroke: #6f6e69; }
+      .err { stroke: #f0efec; }
+      .s1 { fill: #3987e5; }
+      .s2 { fill: #d95926; }
+    }
+  </style>
+
+  <text class="ink" x="70" y="22" font-size="16" font-weight="600">Skip aan of uit: macro recall en accuracy</text>
+
+  <!-- legend -->
+  <rect class="s1" x="70" y="36" width="12" height="12" rx="2"/>
+  <text class="ink2" x="88" y="46" font-size="12">macro recall</text>
+  <rect class="s2" x="180" y="36" width="12" height="12" rx="2"/>
+  <text class="ink2" x="198" y="46" font-size="12">accuracy</text>
+
+  <!-- grid and y axis -->
+  <g font-size="11" text-anchor="end">
+    <line class="grid" x1="70" x2="600" y1="60" y2="60"/><text class="ink2" x="62" y="64">1,00</text>
+    <line class="grid" x1="70" x2="600" y1="125" y2="125"/><text class="ink2" x="62" y="129">0,75</text>
+    <line class="grid" x1="70" x2="600" y1="190" y2="190"/><text class="ink2" x="62" y="194">0,50</text>
+    <line class="grid" x1="70" x2="600" y1="255" y2="255"/><text class="ink2" x="62" y="259">0,25</text>
+    <text class="ink2" x="62" y="324">0</text>
+  </g>
+
+  <!-- bars: skip uit -->
+  <path class="s1" d="M153,320 V175.5 Q153,171.5 157,171.5 H205 Q209,171.5 209,175.5 V320 Z"><title>skip uit · macro recall 0,571 ± 0,015 (18 trials)</title></path>
+  <path class="s2" d="M211,320 V101.4 Q211,97.4 215,97.4 H263 Q267,97.4 267,101.4 V320 Z"><title>skip uit · accuracy 0,856 ± 0,040 (18 trials)</title></path>
+  <!-- bars: skip aan -->
+  <path class="s1" d="M403,320 V179.7 Q403,175.7 407,175.7 H455 Q459,175.7 459,179.7 V320 Z"><title>skip aan · macro recall 0,555 ± 0,021 (32 trials)</title></path>
+  <path class="s2" d="M461,320 V111.8 Q461,107.8 465,107.8 H513 Q517,107.8 517,111.8 V320 Z"><title>skip aan · accuracy 0,816 ± 0,054 (32 trials)</title></path>
+
+  <!-- error bars: ± one standard deviation between trials -->
+  <g class="err">
+    <line x1="181" x2="181" y1="175.4" y2="167.6"/><line x1="175" x2="187" y1="175.4" y2="175.4"/><line x1="175" x2="187" y1="167.6" y2="167.6"/>
+    <line x1="239" x2="239" y1="107.8" y2="87.0"/><line x1="233" x2="245" y1="107.8" y2="107.8"/><line x1="233" x2="245" y1="87.0" y2="87.0"/>
+    <line x1="431" x2="431" y1="181.2" y2="170.2"/><line x1="425" x2="437" y1="181.2" y2="181.2"/><line x1="425" x2="437" y1="170.2" y2="170.2"/>
+    <line x1="489" x2="489" y1="121.9" y2="93.8"/><line x1="483" x2="495" y1="121.9" y2="121.9"/><line x1="483" x2="495" y1="93.8" y2="93.8"/>
+  </g>
+
+  <!-- values -->
+  <g font-size="12" text-anchor="middle" class="ink">
+    <text x="181" y="160">0,571</text>
+    <text x="239" y="79">0,856</text>
+    <text x="431" y="162">0,555</text>
+    <text x="489" y="86">0,816</text>
+  </g>
+
+  <line class="base" x1="70" x2="600" y1="320" y2="320"/>
+
+  <!-- x axis -->
+  <g text-anchor="middle">
+    <text class="ink" x="210" y="342" font-size="13" font-weight="600">skip uit</text>
+    <text class="ink2" x="210" y="358" font-size="11">18 trials</text>
+    <text class="ink" x="460" y="342" font-size="13" font-weight="600">skip aan</text>
+    <text class="ink2" x="460" y="358" font-size="11">32 trials</text>
+  </g>
+
+  <!-- note -->
+  <text class="ink2" x="70" y="386" font-size="11">Gemiddelde ± sd over de 50 afgeronde trials van de zoektocht (lesson2-study-joostbouman-state-accuracy).</text>
+  <text class="ink2" x="70" y="401" font-size="11">Dropout en learning rate varieerden mee: geen zuivere vergelijking van skip alleen.</text>
+</svg>

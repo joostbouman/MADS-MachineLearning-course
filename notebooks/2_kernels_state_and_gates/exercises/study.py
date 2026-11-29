@@ -32,16 +32,23 @@ from hpo.search import Choice, Config, Float, Int, Space
 
 # What is your study called? Your first name, a dash, and what it studies, in lowercase
 # letters, digits and dashes: "sam-state-after-kernels".
-STUDY = "name-your-study"
+STUDY = "joostbouman-state-accuracy"
 
 # What does your study investigate, in a few words of your own? Which idea does it build
 # on? Your first one builds on the exercise as handed out; after that, name an idea of
 # the class as the class page shows it: builds_on="blissful-bee-18".
-IDEA = Idea.of("say what your study investigates", builds_on=Idea.handed_out(2).name)
+IDEA = Idea.of(
+    "a state model that looks for the one in ten beats that predicts a disease, "
+    "with skip on or off",
+    builds_on=Idea.handed_out(2).name,
+)
 
 # What do you expect to happen, and why? One line, written before you run. It is stored
 # with the study and never checked: it is there so the result can surprise you.
-EXPECTS = "say what you expect, and why"
+EXPECTS = (
+    "a model that sits close to overfitting, but I look for the one in ten beats that "
+    "predicts a disease, so I have to work more finely"
+)
 
 # Which metric does the search maximise? N is nine beats in ten, so "accuracy" rewards a
 # model that says N; "macro_recall" counts a missed S as much as a missed N. Every run
@@ -54,27 +61,27 @@ OBJECTIVE = "macro_recall"
 SPACE = Space(
     {
         "dataset": "mitbih",
-        "kernel_size": Choice([3, 5, 9]),
-        "width": Int(16, 64, log=True),
-        "depth": Int(1, 5),
-        "downsample": Choice(["pool", "stride"]),
+        "kernel_size": 3,
+        "width": 32,
+        "depth": 3,
+        "downsample": "pool",
         "norm": "none",
         "sigma": 0.0,
-        "dropout": Float(0.0, 0.5),
-        "parallel": Choice([False, True]),
+        "dropout": Float(0.1, 0.3),
+        "parallel": True,
         "fold": False,
         "skip": Choice([False, True]),
         "excite": False,
-        "state": False,
-        "gate": Choice([False, True]),
-        "class_weight": Float(0.0, 1.0),
+        "state": True,
+        "gate": True,
+        "class_weight": 0.75,
         "lr": Float(3e-4, 3e-3, log=True),
         "epochs": EPOCHS,
     }
 )
 
 # How many minutes do you give this study, on this machine?
-MINUTES = 15
+MINUTES = 120
 
 logger.remove()
 logger.add(sys.stderr, level="WARNING")
