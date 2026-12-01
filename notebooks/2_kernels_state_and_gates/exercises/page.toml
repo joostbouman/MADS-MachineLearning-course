@@ -14,3 +14,8 @@ surprised = "Wat mij meeviel was de accuracy van 82 procent, wat mij tegenviel w
 
 # What would you try next, and why?
 next = "Ik wil alle andere parameters, zoals dropout, learning rate, kernel, depth en state, gelijk houden en alleen skip aan- en uitzetten. Op die manier kan ik beter bepalen wat de invloed van skip op de prestaties van het model is. Dit bouwt voort op mijn eigen studie (hilarious-boar-73)."
+
+# A title of your own for a study, instead of the name the page gives it: the study's
+# name in study.py, then your title. The page shows that name when you open an idea.
+[titles]
+# "wide-head-on-dtd" = "a wider head"
