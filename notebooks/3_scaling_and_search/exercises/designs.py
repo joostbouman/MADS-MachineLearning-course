@@ -69,6 +69,7 @@ from vectormesh.components import (
     Pool2D,
     Projection,
     Serial,
+    Skip,
     SparseMoE,
 )
 from vectormesh.design import Design, option
@@ -89,10 +90,14 @@ class Config:
     dropout: float = 0.0
     channels: int = 8  # filters of the kernel
     kernel_size: int = 3
+    stride: int = 1  # of every convolution; stride 2 halves both sides, without a pool
+    kernel_layers: int = 1  # convolutions in a row, a GELU between them
     pool: Literal["max", "mean"] = "max"
     n_experts: int = 8
     kernel: bool = False
     skip: bool = False
+    residual: bool = False  # a skip around every hidden layer (vectormesh `Skip`)
+    moe_layer: int = 0  # 0: none; n: hidden layer n is n_experts Dense, a router runs one
     gate: bool = False
     moe: bool = False
 
@@ -118,12 +123,37 @@ class Head(nn.Module):
         # a Dense is Linear, Norm, GELU, Dropout; norm "none" and dropout 0 leave their
         # part in as the identity
         widths = [d_in] + [config.width] * config.depth
-        self.block = Serial(
-            [
-                Dense(a, b, norm=config.norm, dropout=config.dropout)
-                for a, b in pairwise(widths)
+        layers: list[nn.Module] = [
+            Dense(a, b, norm=config.norm, dropout=config.dropout)
+            for a, b in pairwise(widths)
+        ]
+        if config.moe_layer:
+            # hidden layer `moe_layer` (counted from 1) becomes n_experts copies of that
+            # Dense behind a router that runs one of them per image; the first layer
+            # changes the width, so only a later layer can be swapped
+            if not 2 <= config.moe_layer <= config.depth:
+                raise ValueError(
+                    f"Head: moe_layer {config.moe_layer} must lie between 2 and the "
+                    f"depth, {config.depth}"
+                )
+            w = config.width
+            layers[config.moe_layer - 1] = SparseMoE(
+                [
+                    Dense(w, w, norm=config.norm, dropout=config.dropout)
+                    for _ in range(config.n_experts)
+                ],
+                w,
+                w,
+                k=1,
+            )
+        if config.residual:
+            # a skip around every layer: Skip layer-norms its input and adds it to the
+            # layer's output; the first layer changes the width, so its skip is projected
+            layers = [
+                Skip(layer, a, projection=Projection(a, b) if a != b else None)
+                for layer, (a, b) in zip(layers, pairwise(widths), strict=True)
             ]
-        )
+        self.block = Serial(layers)
         # an optional stage's layers exist only in the subgraph that uses them, so
         # n_params counts what the trial trained
         if config.skip:
@@ -191,16 +221,26 @@ class Mix(nn.Module):
         self.rows = ROWS[config.input]
         self.n_in = len(self.rows)
         if config.kernel:
-            # each chosen vector is one channel of the grid; the pool halves both sides
-            k = config.kernel_size
-            self.kernels = Serial(
-                [
-                    Conv2D(self.n_in, config.channels, k, padding=k // 2),
-                    Activation("gelu"),
-                    Pool2D(2, kind=config.pool),
-                ]
-            )
-            self.d_in = config.channels * (height // 2) * (breadth // 2)
+            # each chosen vector is one channel of the grid. `kernel_layers` convolutions
+            # in a row, a GELU between them; with stride 1 a GELU and a pool follow and
+            # halve both sides, with stride 2 every convolution halves them itself
+            k, s = config.kernel_size, config.stride
+            layers: list[nn.Module] = []
+            channels_in, h, b = self.n_in, height, breadth
+            for i in range(config.kernel_layers):
+                if i:
+                    layers.append(Activation("gelu"))
+                layers.append(
+                    Conv2D(channels_in, config.channels, k, stride=s, padding=k // 2)
+                )
+                channels_in = config.channels
+                h = (h + 2 * (k // 2) - k) // s + 1
+                b = (b + 2 * (k // 2) - k) // s + 1
+            if s == 1:
+                layers += [Activation("gelu"), Pool2D(2, kind=config.pool)]
+                h, b = h // 2, b // 2
+            self.kernels = Serial(layers)
+            self.d_in = config.channels * h * b
         else:
             self.d_in = self.n_in * dim
         if config.moe:
