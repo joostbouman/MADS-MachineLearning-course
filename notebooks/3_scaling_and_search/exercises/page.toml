@@ -3,11 +3,11 @@
 
 # Say in at most three sentences what you did: what you investigated, what you found,
 # and what it means.
-message = ""
+message = "Ik heb 6 studies gedaan en van alles wat ik probeerde (diepte, skips, MoE, een kernel, breedteprofielen) leverde alleen het weghalen van de bottleneck echt iets op. Geen enkele diepe head versloeg de eenvoudige baseline."
 
 # A picture of your own, shown under the message: a path, relative to this folder, to an
 # .svg, a .png or an .html fragment. The beelddenker skill helps you find one.
-picture = ""
+picture = "wide_front.png"
 
 # What surprised you, against what you expected (EXPECTS in study.py)?
 surprised = """Ik verwachtte dat een aflopende breedte zou winnen, maar het was andersom: \
@@ -16,7 +16,7 @@ moet alles aan het eind door een smalle laag (23 getallen bij width 46) voor 321
 daar gaat veel informatie verloren."""
 
 # What would you try next, and why?
-next = ""
+next = "Voortbouwen op elaborate-quelea-33 (paul1997dijk): ik zou dat model willen doen met een globale skip en een brede head."
 
 # A title of your own for a study, instead of the name the page gives it: the study's
 # name in study.py, then your title. The page shows that name when you open an idea.
