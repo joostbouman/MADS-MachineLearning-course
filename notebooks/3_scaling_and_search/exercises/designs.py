@@ -84,8 +84,11 @@ class Config:
     a field the space leaves out keeps its default here."""
 
     input: Literal["cls", "mean", "both"] = "cls"
-    width: int = 64  # of every hidden layer
+    width: int = 64  # of every hidden layer, or the middle of the profile below
     depth: int = 1  # hidden layers
+    # the widths of the hidden layers: all `width`, or rising (falling) evenly from half
+    # of `width` to one and a half times it, so their mean stays `width`
+    width_profile: Literal["constant", "up", "down"] = "constant"
     norm: NormKind = "none"
     dropout: float = 0.0
     channels: int = 8  # filters of the kernel
@@ -105,6 +108,15 @@ class Config:
     moe: bool = False
 
 
+def hidden_widths(config: Config) -> list[int]:
+    """The width of every hidden layer, from `width`, `depth` and `width_profile`."""
+    n, w = config.depth, config.width
+    if config.width_profile == "constant" or n == 1:
+        return [w] * n
+    rising = [max(1, round(w / 2 + w * i / (n - 1))) for i in range(n)]
+    return rising if config.width_profile == "up" else rising[::-1]
+
+
 class Head(nn.Module):
     """Features in, a score per class out: lesson 1's head. `depth` hidden layers of
     `width`, a skip around them and a gate on them, then the classifier."""
@@ -121,11 +133,11 @@ class Head(nn.Module):
             )
         self.config = config
         self.d_in = d_in
-        self.width = config.width
+        widths = [d_in] + hidden_widths(config)
+        self.width = widths[-1]  # of the last hidden layer, which the classifier reads
         self.n_classes = n_classes
         # a Dense is Linear, Norm, GELU, Dropout; norm "none" and dropout 0 leave their
         # part in as the identity
-        widths = [d_in] + [config.width] * config.depth
         layers: list[nn.Module] = [
             Dense(a, b, norm=config.norm, dropout=config.dropout)
             for a, b in pairwise(widths)
@@ -139,14 +151,14 @@ class Head(nn.Module):
                     f"Head: moe_layer {config.moe_layer} must lie between 2 and the "
                     f"depth, {config.depth}"
                 )
-            w = config.width
+            a, b = widths[config.moe_layer - 1], widths[config.moe_layer]
             layers[config.moe_layer - 1] = SparseMoE(
                 [
-                    Dense(w, w, norm=config.norm, dropout=config.dropout)
+                    Dense(a, b, norm=config.norm, dropout=config.dropout)
                     for _ in range(config.n_experts)
                 ],
-                w,
-                w,
+                a,
+                b,
                 k=1,
             )
         if config.residual:
@@ -169,10 +181,10 @@ class Head(nn.Module):
         # an optional stage's layers exist only in the subgraph that uses them, so
         # n_params counts what the trial trained
         if config.skip:
-            self.skip_projection = Projection(d_in, config.width)
+            self.skip_projection = Projection(d_in, self.width)
         if config.gate:
-            self.gating = Gate(config.width)
-        self.classifier = Projection(config.width, n_classes)
+            self.gating = Gate(self.width)
+        self.classifier = Projection(self.width, n_classes)
 
     @jaxtyped(typechecker=beartype)
     def hidden(

@@ -35,20 +35,23 @@ from hpo.search import Choice, Config, Float, Int, Space
 
 # What is your study called? Your first name, a dash, and what it studies, in lowercase
 # letters, digits and dashes: "sam-kernel-on-the-fold".
-STUDY = "joost-skip-span-deep-head"
+STUDY = "joost-width-profile-global-skip"
 
 # What does your study investigate, in a few words of your own? `builds_on` names the
 # idea yours starts from: the exercise as handed out (below), or an idea of the class by
 # its name as `make dashboard LESSON=3` shows it: builds_on="blissful-bee-18".
 IDEA = Idea.of(
-    "werkt een skip om elke laag, om elke 2 lagen of één globale skip het best in een "
-    "diepe head?",
-    builds_on="gleaming-goose-97",
+    "werkt een oplopende, aflopende of constante breedte per laag het best in een diepe "
+    "head met één globale skip?",
+    builds_on="lighthearted-camel-34",  # joost-skip-span-deep-head
 )
 
 # What do you expect to happen, and why? One line, written before you run. It is stored
 # with the study and never checked: it is there so the result can surprise you.
-EXPECTS = "TODO Joost: wat verwacht je, en waarom?"
+EXPECTS = (
+    "aflopend wint: eerst breed om veel uit de 384 DINOv2-getallen te halen, dan "
+    "geleidelijk samenvatten richting de 321 klassen"
+)
 
 # Which metric does the search maximise? "accuracy", or "macro_recall" when every class
 # should count as much, however rare. Every run logs both, and every metric per class.
@@ -76,16 +79,18 @@ SPACE = Space(
         "drop_domain": "none",
         "form": "flat",
         "input": "cls",  # fixed
-        "width": Int(16, 64, log=True),  # as in joost-skip-every-layer-deep-head
-        # at least 4: at depth 3 a skip per pair of layers is nearly the global skip
-        "depth": Int(4, 6),
+        # the mean width of the hidden layers; with "up" or "down" they run from half
+        # of it to one and a half times it
+        "width": Int(16, 64, log=True),
+        "depth": 5,  # the depth of the winner of joost-skip-span-deep-head
+        # the question: every layer as wide, widening, or narrowing
+        "width_profile": Choice(["constant", "up", "down"]),
         "norm": "none",
         "dropout": 0.0,
         "kernel": False,
         "skip": False,
         "residual": True,
-        # the question: a skip around every layer (1), every pair (2), or all (0)
-        "residual_span": Choice([1, 2, 0]),
+        "residual_span": 0,  # one global skip, the winner of joost-skip-span-deep-head
         "gate": False,
         "moe": False,
         "moe_layer": 0,
