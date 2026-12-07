@@ -35,22 +35,19 @@ from hpo.search import Choice, Config, Float, Int, Space
 
 # What is your study called? Your first name, a dash, and what it studies, in lowercase
 # letters, digits and dashes: "sam-kernel-on-the-fold".
-STUDY = "joost-skip-every-layer-deep-head-moe"
+STUDY = "joost-kernel-deep-head"
 
 # What does your study investigate, in a few words of your own? `builds_on` names the
 # idea yours starts from: the exercise as handed out (below), or an idea of the class by
 # its name as `make dashboard LESSON=3` shows it: builds_on="blissful-bee-18".
 IDEA = Idea.of(
-    "helpt een MoE met 8 experts in laag 3 van een diepe head met skip?",
+    "helpt een kernel (stride 1) op het grid een diepe head met skip en een MoE-laag?",
     builds_on="gleaming-goose-97",
 )
 
 # What do you expect to happen, and why? One line, written before you run. It is stored
 # with the study and never checked: it is there so the result can surprise you.
-EXPECTS = (
-    "een hogere accuracy bij circa gelijke flops, omdat een MoE een beter resultaat "
-    "biedt dan een Linear 56->56 plus GELU"
-)
+EXPECTS = "de accuracy gaat verder omhoog"
 
 # Which metric does the search maximise? "accuracy", or "macro_recall" when every class
 # should count as much, however rare. Every run logs both, and every metric per class.
@@ -76,20 +73,22 @@ SPACE = Space(
         "encoder": "dinov2-small",
         "per_class": PER_CLASS_ALL,  # every train row, fixed
         "drop_domain": "none",
-        "form": "flat",
+        "form": "grid",  # the kernel reads the grid; the plain head flattens it
         "input": "cls",  # fixed
-        "width": Int(16, 64, log=True),
-        "depth": 5,
+        # up to 128, so the plain head reaches the FLOPs of the kernel (its control)
+        "width": Int(16, 128, log=True),
+        "depth": Int(5, 8),  # at least 5
         "norm": "none",
         "dropout": 0.0,
-        "kernel": False,
+        "kernel": Choice([False, True]),  # the question: a kernel on the grid, or not
+        "stride": 1,
         "skip": False,
         "residual": True,
         "gate": False,
         "moe": False,
-        "moe_layer": Choice([0, 3]),  # the question: 8 experts in layer 3, or none
+        "moe_layer": 3,  # one MoE layer (8 experts) in every trial
         "lr": 1e-3,
-        "epochs": 6,  # Joost: 6 epochs for this study
+        "epochs": 3,  # Joost: 3 epochs, to afford three axes
     }
 )
 
