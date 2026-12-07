@@ -35,19 +35,20 @@ from hpo.search import Choice, Config, Float, Int, Space
 
 # What is your study called? Your first name, a dash, and what it studies, in lowercase
 # letters, digits and dashes: "sam-kernel-on-the-fold".
-STUDY = "joost-kernel-deep-head"
+STUDY = "joost-skip-span-deep-head"
 
 # What does your study investigate, in a few words of your own? `builds_on` names the
 # idea yours starts from: the exercise as handed out (below), or an idea of the class by
 # its name as `make dashboard LESSON=3` shows it: builds_on="blissful-bee-18".
 IDEA = Idea.of(
-    "helpt een kernel (stride 1) op het grid een diepe head met skip en een MoE-laag?",
+    "werkt een skip om elke laag, om elke 2 lagen of één globale skip het best in een "
+    "diepe head?",
     builds_on="gleaming-goose-97",
 )
 
 # What do you expect to happen, and why? One line, written before you run. It is stored
 # with the study and never checked: it is there so the result can surprise you.
-EXPECTS = "de accuracy gaat verder omhoog"
+EXPECTS = "TODO Joost: wat verwacht je, en waarom?"
 
 # Which metric does the search maximise? "accuracy", or "macro_recall" when every class
 # should count as much, however rare. Every run logs both, and every metric per class.
@@ -73,22 +74,23 @@ SPACE = Space(
         "encoder": "dinov2-small",
         "per_class": PER_CLASS_ALL,  # every train row, fixed
         "drop_domain": "none",
-        "form": "grid",  # the kernel reads the grid; the plain head flattens it
+        "form": "flat",
         "input": "cls",  # fixed
-        # up to 128, so the plain head reaches the FLOPs of the kernel (its control)
-        "width": Int(16, 128, log=True),
-        "depth": Int(5, 8),  # at least 5
+        "width": Int(16, 64, log=True),  # as in joost-skip-every-layer-deep-head
+        # at least 4: at depth 3 a skip per pair of layers is nearly the global skip
+        "depth": Int(4, 6),
         "norm": "none",
         "dropout": 0.0,
-        "kernel": Choice([False, True]),  # the question: a kernel on the grid, or not
-        "stride": 1,
+        "kernel": False,
         "skip": False,
         "residual": True,
+        # the question: a skip around every layer (1), every pair (2), or all (0)
+        "residual_span": Choice([1, 2, 0]),
         "gate": False,
         "moe": False,
-        "moe_layer": 3,  # one MoE layer (8 experts) in every trial
+        "moe_layer": 0,
         "lr": 1e-3,
-        "epochs": 3,  # Joost: 3 epochs, to afford three axes
+        "epochs": 6,  # as in joost-skip-every-layer-deep-head
     }
 )
 

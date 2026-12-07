@@ -96,7 +96,10 @@ class Config:
     n_experts: int = 8
     kernel: bool = False
     skip: bool = False
-    residual: bool = False  # a skip around every hidden layer (vectormesh `Skip`)
+    residual: bool = False  # skips around the hidden layers (vectormesh `Skip`)
+    # with residual: how many hidden layers each skip spans; 1 is a skip around every
+    # layer, 2 around every pair, 0 one global skip around all of them
+    residual_span: int = 1
     moe_layer: int = 0  # 0: none; n: hidden layer n is n_experts Dense, a router runs one
     gate: bool = False
     moe: bool = False
@@ -147,12 +150,21 @@ class Head(nn.Module):
                 k=1,
             )
         if config.residual:
-            # a skip around every layer: Skip layer-norms its input and adds it to the
-            # layer's output; the first layer changes the width, so its skip is projected
-            layers = [
-                Skip(layer, a, projection=Projection(a, b) if a != b else None)
-                for layer, (a, b) in zip(layers, pairwise(widths), strict=True)
-            ]
+            # a skip around every `residual_span` layers (0: around all of them): Skip
+            # layer-norms its input and adds it to the output of its group of layers; the
+            # first layer changes the width, so the skip of the first group is projected
+            if config.residual_span < 0:
+                raise ValueError("Head: residual_span must be 0 (global) or more")
+            span = config.residual_span or len(layers)
+            groups: list[nn.Module] = []
+            for start in range(0, len(layers), span):
+                group = layers[start : start + span]
+                a, b = widths[start], widths[start + len(group)]
+                transform = group[0] if len(group) == 1 else Serial(group)
+                groups.append(
+                    Skip(transform, a, projection=Projection(a, b) if a != b else None)
+                )
+            layers = groups
         self.block = Serial(layers)
         # an optional stage's layers exist only in the subgraph that uses them, so
         # n_params counts what the trial trained
