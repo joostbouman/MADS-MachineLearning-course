@@ -10,7 +10,10 @@ message = ""
 picture = ""
 
 # What surprised you, against what you expected (EXPECTS in study.py)?
-surprised = ""
+surprised = """Ik verwachtte dat een aflopende breedte zou winnen, maar het was andersom: \
+oplopend won (0.843) en aflopend lag bij gelijke FLOPs 2 à 4 punten lager. Bij aflopend \
+moet alles aan het eind door een smalle laag (23 getallen bij width 46) voor 321 klassen; \
+daar gaat veel informatie verloren."""
 
 # What would you try next, and why?
 next = ""
