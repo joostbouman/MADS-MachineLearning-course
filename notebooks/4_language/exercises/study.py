@@ -64,8 +64,8 @@ SPACE = Space(
         "width": 64,
         "heads": 4,
         "attention": Choice([False, True]),
-        "aggregate": Choice(["mean", "weighted"]),
-        "regex": Choice([False, True]),
+        "aggregate": "mean",  # fixed: only attention across chunks is studied
+        "regex": False,  # fixed: the second stream is another question
         "dense": False,
         "dropout": 0.0,
         "lr": 1e-3,
@@ -74,7 +74,7 @@ SPACE = Space(
 )
 
 # How many minutes do you give this study, on this machine?
-MINUTES = 10
+MINUTES = 30
 
 logger.remove()
 logger.add(sys.stderr, level="WARNING")
