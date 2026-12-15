@@ -1,8 +1,9 @@
 """Submit your Optuna runs for a lesson to the class runs repository.
 
-Reads the trials of one lesson from your local Optuna store (artefacts/optuna/studies.db)
-and writes each as a JSON file (lesson<N>/<your-login>/<run_id>.json) into your clone of
-your fork of the class runs repository. It validates every file, commits on the branch
+Reads the trials of one lesson from your local Optuna store (artefacts/optuna/studies.db,
+or studies.db in the folder the environment variable MADS_OPTUNA_ROOT names) and writes
+each as a JSON file (lesson<N>/<your-login>/<run_id>.json) into your clone of your fork
+of the class runs repository. It validates every file, commits on the branch
 `lesson<N>`, pushes that branch to your fork, and opens a pull request against the class
 repository. A check on the pull request validates it and merges it.
 
@@ -45,15 +46,20 @@ from pydantic import ValidationError
 from run_submission import (
     ARTIFACT_SUFFIXES,
     MAX_ARTIFACT_BYTES,
+    SCHEMA,
+    SCHEMA_MEASURES,
     Submission,
     explain,
     load,
 )
 
+from hpo.record.store import default_root
+
 optuna.logging.set_verbosity(optuna.logging.WARNING)
 
 COURSE_ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_STORE = COURSE_ROOT / "artefacts" / "optuna" / "studies.db"
+# artefacts/optuna/studies.db, or studies.db in the folder MADS_OPTUNA_ROOT names
+DEFAULT_STORE = default_root() / "studies.db"
 DEFAULT_RUNS_REPO = COURSE_ROOT.parent / "mads-runs"
 CLASS_REPO = "raoulg/mads-ml-runs-2026-11"
 BASE = "main"
@@ -63,14 +69,26 @@ IMPORTED_ATTRS = ("submission_ref", "source_run_id")
 GITHUB_REMOTE = re.compile(r"github\.com[:/]+([^/]+)/([^/]+?)(?:\.git)?/*$")
 
 
-def git(repo: Path, *args: str, check: bool = True) -> subprocess.CompletedProcess:
+def git(
+    repo: Path, *args: str, check: bool = True, stdin: str | None = None
+) -> subprocess.CompletedProcess:
     return subprocess.run(
         ["git", "-C", str(repo), *args],
+        input=stdin,
         capture_output=True,
         text=True,
         check=check,
         encoding="utf-8",
     )
+
+
+def git_paths(repo: Path, *args: str, paths: list) -> subprocess.CompletedProcess:
+    """`git <args>` on `paths`, read from stdin: a lesson's runs are thousands of paths,
+    more than Windows allows on one command line."""
+    return git(
+        repo, *args, "--pathspec-from-file=-", "--pathspec-file-nul",
+        stdin="".join(f"{path}\0" for path in paths),
+    )  # fmt: skip
 
 
 def gh(*args: str) -> subprocess.CompletedProcess | None:
@@ -172,6 +190,16 @@ class Found:
     @property
     def run_id(self) -> str:
         return self.trial.user_attrs.get("run_id", "")
+
+    @property
+    def measured(self) -> bool:
+        """True for a run of schema `mads-run/3`: it logs measures, or its study names
+        measures as better lower or minimises."""
+        return (
+            "measures" in self.trial.user_attrs
+            or bool(self.study_attrs.get("minimised"))
+            or self.direction != "maximize"
+        )
 
     @property
     def name(self) -> str:
@@ -289,7 +317,7 @@ def to_submission(
     }
     return Submission.model_validate(
         {
-            "schema": "mads-run/2",
+            "schema": SCHEMA_MEASURES if found.measured else SCHEMA,
             "lesson": lesson,
             "student": student,
             "submitted_at": now,
@@ -544,7 +572,7 @@ def submit(
     if new or stale:
         merge(repo, f"upstream/{BASE}", ident)
     if stale:
-        git(repo, "rm", "--quiet", "--", *stale)
+        git_paths(repo, "rm", "--quiet", paths=stale)
         print(f"removed {len(stale)} run(s) that are no longer in your Optuna store:")
         for path in stale:
             print(f"  {path}")
@@ -556,7 +584,7 @@ def submit(
         load(path, repo)  # what was written must read back as valid, at its place
         written.append(sub.relpath())
     if written:
-        git(repo, "add", "--", *written)
+        git_paths(repo, "add", paths=written)
     if new or stale:
         message = f"lesson {lesson}: {len(written)} run(s) from {login}"
         if stale:
