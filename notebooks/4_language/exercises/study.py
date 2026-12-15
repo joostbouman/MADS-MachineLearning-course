@@ -21,6 +21,11 @@ from pathlib import Path
 import designs  # ty: ignore[import-not-found]  (a script's own folder is on sys.path)
 import optuna
 from designs import DESIGN  # ty: ignore[import-not-found]
+import dataclasses
+from functools import cache
+
+import harness  # ty: ignore[import-not-found]
+import torch
 from harness import CHUNKS_ALL, EPOCHS, HARNESS  # ty: ignore[import-not-found]
 from loguru import logger
 from torch import nn
@@ -31,17 +36,20 @@ from hpo.search import Choice, Config, Float, Int, Space  # noqa: F401  (Float: 
 
 # What is your study called? Your first name, a dash, and what it studies, in lowercase
 # letters, digits and dashes: "sam-attention-on-few-opinions".
-STUDY = "name-your-study"
+STUDY = "jb-misc-augmentatie"
 
 # What does your study investigate, in a few words of your own? `builds_on` names the
 # idea yours starts from: the exercise as handed out (below), or an idea of the class by
 # its name as `make dashboard LESSON=4` shows it: builds_on="blissful-bee-18".
-IDEA = Idea.of("say what your study investigates", builds_on=Idea.handed_out(4).name)
+IDEA = Idea.of(
+    "voortbouwen op studie 14: extra Miscellaneous-opinies maken met ruis op de chunks, data-augmentatie",
+    builds_on="teasing-capybara-64",
+)
 
 # What do you expect? One line, written before you run. A guess is enough, and so is
 # "I do not know yet, I want to see it". It is stored with the study and never checked:
 # it is there so the result can surprise you.
-EXPECTS = "say what you expect, and why"
+EXPECTS = "ik wil zien of we met data-augmentatie iets meer data maken voor Miscellaneous en daar een score halen"
 
 # Which metric does the search maximise? "macro_f1", the mean F1 over the 13 issue
 # areas, so a small area counts as much as a large one; or "accuracy". Every run logs
@@ -56,29 +64,97 @@ OBJECTIVE = "macro_f1"
 # axis here: search it with Choice([False, True]), or fix it to one value. Fix every
 # axis your question does not study, so the trials differ in what you want to read.
 # Which axes do the trials you can afford cover well enough to read?
+# GUESS (Claude's draft, Jb decides): the head is always on, and the search reads the
+# global skip, the width of the head and its depth against each other. Everything the
+# question does not study is fixed.
 SPACE = Space(
     {
         "dataset": "scotus",
         "share": 1.0,
-        "max_chunks": Int(1, CHUNKS_ALL, log=True),
-        "width": 64,
+        "max_chunks": 64,  # the winner of study 11
+        "width": 128,  # GUESS: the projection of 1024 bge numbers to 64; a bottleneck?
         "heads": 4,
-        "attention": Choice([False, True]),
-        "aggregate": Choice(["mean", "weighted"]),
-        "regex": Choice([False, True]),
+        "attention": True,
+        "aggregate": "weighted",
+        "regex": True,  # GUESS: on, so the skip also carries the legal patterns
         "dense": False,
-        "dropout": 0.0,
+        "skip": False,
+        "head_width": 64,
+        "depth": 1,
+        "noise": 0.0,
+        "pca_dim": 0,
+        "chunk_dropout": 0.15,
+        "misc_copies": Choice([0, 20, 100]),  # noisy copies of each Miscellaneous training opinion
+        "dropout": 0.1,  # GUESS: a little, since a wide head over 4,000 opinions may overfit
         "lr": 1e-3,
         "epochs": EPOCHS,
     }
 )
 
 # How many minutes do you give this study, on this machine?
-MINUTES = 10
+MINUTES = 30  # GUESS: depends on what one trial of Part 1 cost on your pc
 
 logger.remove()
 logger.add(sys.stderr, level="WARNING")
 optuna.logging.set_verbosity(optuna.logging.WARNING)
+
+
+# Jb's data augmentation for 13 Miscellaneous (study 15): `misc_copies` extra copies of
+# every Miscellaneous training opinion, each drawn with fresh Gaussian noise on its bge
+# chunks, MISC_SIGMA times the spread of the real training chunk values. Training only:
+# the validation opinions are never copied or touched.
+MISC = 12  # the index of 13 Miscellaneous among the 13 issue areas
+MISC_SIGMA = 0.1
+
+
+@cache
+def chunk_spread() -> float:
+    """The standard deviation of the bge chunk values of the training opinions (their
+    first 16 chunks), the scale of the noise."""
+    train, _ = harness.parts()
+    return float(torch.cat([m[:16] for m in train.streams["embed"]]).std())
+
+
+class NoisyCopies(harness.Opinions):
+    """Training opinions where every row from `first_copy` on is a copy: each time a copy
+    is drawn into a batch, its bge chunks get fresh noise."""
+
+    def __init__(self, docs, max_chunks: int, first_copy: int) -> None:
+        super().__init__(docs, max_chunks)
+        self.first_copy = first_copy
+
+    def __getitem__(self, index):
+        rows, k = index, self.max_chunks
+        embed = [self.docs.streams["embed"][i][:k] for i in rows]
+        noise = MISC_SIGMA * chunk_spread()
+        embed = [
+            e + noise * torch.randn_like(e) if i >= self.first_copy else e
+            for e, i in zip(embed, rows)
+        ]
+        regex = [self.docs.streams["regex"][i][:k] for i in rows]
+        return (self.pad(embed), self.pad(regex)), self.docs.labels[rows]
+
+
+@dataclasses.dataclass
+class MiscAugmented(harness.Lesson4):
+    """Lesson 4's harness, with `misc_copies` as one more trainer axis."""
+
+    trainer: frozenset[str] = harness.Lesson4.trainer | {"misc_copies"}
+
+    def data(self, config: Config) -> Data:
+        data = super().data(config)
+        copies = int(config.get("misc_copies", 0))
+        if copies == 0:
+            return data
+        all_train, _ = harness.parts()
+        train = all_train.take(harness.cut(harness.check_share(config.get("share", 1.0))))
+        misc = [i for i, label in enumerate(train.labels.tolist()) if label == MISC]
+        augmented = train.take(list(range(len(train))) + misc * copies)
+        docs = NoisyCopies(
+            harness.standardise(train, augmented), data.dims["max_chunks"], len(train)
+        )
+        steps = data.dims["steps_per_epoch"]
+        return dataclasses.replace(data, train=harness.loader(docs, steps))
 
 
 def make_model(config: Config, data: Data) -> nn.Module:
@@ -97,7 +173,7 @@ def main() -> None:
     # No pruner: every run stops by itself once its validation macro F1 settles
     # (harness.py).
     exercise = Exercise(
-        HARNESS, questions, SPACE, DESIGN, make_model, Path(designs.__file__).resolve()
+        MiscAugmented(), questions, SPACE, DESIGN, make_model, Path(designs.__file__).resolve()
     )
     exercise.run()
 

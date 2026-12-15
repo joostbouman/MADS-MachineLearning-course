@@ -3,14 +3,14 @@
 
 # Say in at most three sentences what you did: what you investigated, what you found,
 # and what it means.
-message = ""
+message = "Ik ben begonnen met een brede head met één globale skip over alle lagen, zodat er met meer parameters gewerkt kan worden zonder informatieverlies. In vijftien studies bleek elke head 2 tot 5 punt te kosten. De beste versie heeft geen head: een lineaire classifier op een gewogen gemiddelde van 64 chunks, met lr 1e-3 en Pauls chunk-dropout 0.15. Die haalde 0.673 macro F1 tegen 0.657 voor de baseline."
 
 # A picture of your own, shown under the message: a path, relative to this folder, to an
 # .svg, a .png or an .html fragment. The beelddenker skill helps you find one.
 picture = ""
 
 # What surprised you, against what you expected (EXPECTS in study.py)?
-surprised = ""
+surprised = "Ik verwachtte dat meer ruimte (een bredere head, 1024 naar 256, meer lagen) beter zou werken, maar weglaten werkte beter. Alle chunks lezen was niet beter dan 64, en ruis op de chunks deed niets. Ik had gedacht dat chunk-dropout nog een verbetering zou laten zien, maar dat bleek ook niet het geval te zijn. Open vragen: waarom scoort PCA met 512 of 1024 componenten zo slecht (0.625), terwijl 128 even goed is als zonder PCA? En hoe leer je Miscellaneous, als er maar één train-opinie en één val-opinie van is? Met 100 extra kopieën met ruis bleef de F1 0."
 
 # What would you try next, and why?
 next = ""
@@ -19,3 +19,18 @@ next = ""
 # name in study.py, then your title. The page shows that name when you open an idea.
 [titles]
 # "attention-on-few-opinions" = "attention across chunks with few opinions"
+"jb-globale-skip-brede-head" = "globale skip + brede head"
+"jb-skip-vijf-lagen" = "5 lagen"
+"jb-skip-aan-drie-lagen-attention" = "attention"
+"jb-additieve-pooling" = "eigen pooling"
+"jb-breed-256-mean" = "mean 256"
+"jb-zonder-head-width" = "zonder head"
+"jb-weighted-vs-mean" = "weighted vs mean"
+"jb-ruis-op-chunks" = "ruis"
+"jb-pca-vooraan" = "PCA vooraan"
+"jb-head-op-studie-7" = "head terug"
+"jb-64-chunks" = "64 chunks"
+"jb-alle-chunks" = "alle chunks"
+"jb-learning-rate" = "learning rate"
+"jb-chunk-dropout" = "chunk-dropout"
+"jb-misc-augmentatie" = "Misc-augmentatie"
