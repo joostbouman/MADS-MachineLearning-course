@@ -34,19 +34,19 @@ from hpo.search import Choice, Config, Float, Int, Space
 
 # What is your study called? Your first name, a dash, and what it studies, in lowercase
 # letters, digits and dashes: "sam-two-blocks-from-scratch".
-STUDY = "joost-blok-of-parameters"
+STUDY = "joost-lr-warmup-linear"
 
 # What does your study investigate, in a few words of your own? `builds_on` names the
 # idea yours starts from: the exercise as handed out (below), or an idea of the class by
 # its name as `make dashboard LESSON=5` shows it: builds_on="blissful-bee-18".
 IDEA = Idea.of(
-    "een blok meetrainen tegen een head met evenveel parameters op de bevroren tokens",
-    builds_on="sparkly-wolf-04",
+    "1 blok mee trainen plus de grote head, met warmup-linear en een lr vanaf 1e-5",
+    builds_on="amusing-oyster-94",
 )
 
 # What do you expect to happen, and why? One line, written before you run. It is stored
 # with the study and never checked: it is there so the result can surprise you.
-EXPECTS = "het blok wint; ik denk niet dat het aan de parameters ligt"
+EXPECTS = "weet ik nog niet; ik wil zien wat een lage lr (1e-5) met warmup-linear doet"
 
 # Which metric does the search maximise? "accuracy", or "macro_recall" when every count
 # should count as much. Every run logs both, and every metric per class.
@@ -92,16 +92,16 @@ SPACE = Space(
         "encoder": "dinov2-small",
         # een blok van dinov2-small heeft ~1.78M parameters; een head van depth 2 en
         # width 1152 op een pool van 384 ook (384*1152 + 1152*1152 = 1.77M)
-        "unfrozen": Int(0, 1),
+        "unfrozen": 1,
         "start": "pretrained",
         "n_labels": 4000,
-        "lr": 0.0024,  # de lr van de winnaar van joost-pool-als-knelpunt
+        "lr": Float(1e-5, 1e-2, log=True),  # Joost begint bij 1e-5; 0.0024 won eerder
         "lr_blocks": 3e-5,
-        "schedule": "warmup-cosine",
+        "schedule": "warmup-linear",
         "weight_decay": 0.01,
         "pool": "mean",
         "attend": True,  # de beste pool zonder blok
-        "depth": Choice([0, 2]),
+        "depth": 2,
         "width": 1152,
         "dropout": 0.0,
         "epochs": EPOCHS,
@@ -109,7 +109,7 @@ SPACE = Space(
 )
 
 # How many minutes do you give this study, on this machine?
-MINUTES = 75
+MINUTES = 60
 
 logger.remove()
 logger.add(sys.stderr, level="WARNING")
