@@ -40,13 +40,13 @@ STUDY = "joost-lr-warmup-linear"
 # idea yours starts from: the exercise as handed out (below), or an idea of the class by
 # its name as `make dashboard LESSON=5` shows it: builds_on="blissful-bee-18".
 IDEA = Idea.of(
-    "1 blok mee trainen plus de grote head, met warmup-linear en een lr vanaf 1e-5",
+    "1 blok mee trainen (lr 1e-5) plus de grote head, met warmup-linear",
     builds_on="amusing-oyster-94",
 )
 
 # What do you expect to happen, and why? One line, written before you run. It is stored
 # with the study and never checked: it is there so the result can surprise you.
-EXPECTS = "weet ik nog niet; ik wil zien wat een lage lr (1e-5) met warmup-linear doet"
+EXPECTS = "weet ik nog niet; ik wil zien wat een lage lr van het blok (1e-5) met warmup-linear doet"
 
 # Which metric does the search maximise? "accuracy", or "macro_recall" when every count
 # should count as much. Every run logs both, and every metric per class.
@@ -95,8 +95,8 @@ SPACE = Space(
         "unfrozen": 1,
         "start": "pretrained",
         "n_labels": 4000,
-        "lr": Float(1e-5, 1e-2, log=True),  # Joost begint bij 1e-5; 0.0024 won eerder
-        "lr_blocks": 3e-5,
+        "lr": Float(1e-3, 1e-2, log=True),  # de head; 0.0024 won eerder
+        "lr_blocks": 1e-5,  # Joosts keuze voor het blok
         "schedule": "warmup-linear",
         "weight_decay": 0.01,
         "pool": "mean",
