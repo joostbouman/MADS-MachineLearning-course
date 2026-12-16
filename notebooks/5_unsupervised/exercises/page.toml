@@ -3,19 +3,20 @@
 
 # Say in at most three sentences what you did: what you investigated, what you found,
 # and what it means.
-message = ""
+message = "Ik onderzocht of de pool (cls, mean, both, attend) het knelpunt is bij het tellen van objecten met DINOv2. Zonder meegetraind blok maakt de pool uit en haalt alleen attend de baseline in; met één meegetraind blok scoort elke pool rond 0.80 (+26 punten op de baseline). Ik denk dat het blok het waar naar het gepoolde token schuift, niet dat het aan meer parameters ligt."
 
 # A picture of your own, shown under the message: a path, relative to this folder, to an
 # .svg, a .png or an .html fragment. The beelddenker skill helps you find one.
-picture = ""
+picture = "pool_knelpunt.png"
 
 # What surprised you, against what you expected (EXPECTS in study.py)?
-surprised = ""
+surprised = "Ik had vooraf geen gok. Dat cls zonder blok het slechtst is (0.46) en met één blok het best (0.81)."
 
 # What would you try next, and why?
-next = ""
+next = "Een blok meetrainen tegen een head met evenveel parameters op de bevroren tokens: ik denk niet dat het aan de parameters ligt."
 
 # A title of your own for a study, instead of the name the page gives it: the study's
 # name in study.py, then your title. The page shows that name when you open an idea.
 [titles]
 # "two-blocks-at-1000-labels" = "two blocks unfrozen"
+"joost-pool-als-knelpunt" = "de pool als knelpunt bij tellen"

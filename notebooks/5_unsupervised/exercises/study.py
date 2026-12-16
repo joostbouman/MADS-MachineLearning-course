@@ -34,16 +34,19 @@ from hpo.search import Choice, Config, Float, Int, Space
 
 # What is your study called? Your first name, a dash, and what it studies, in lowercase
 # letters, digits and dashes: "sam-two-blocks-from-scratch".
-STUDY = "name-your-study"
+STUDY = "joost-blok-of-parameters"
 
 # What does your study investigate, in a few words of your own? `builds_on` names the
 # idea yours starts from: the exercise as handed out (below), or an idea of the class by
 # its name as `make dashboard LESSON=5` shows it: builds_on="blissful-bee-18".
-IDEA = Idea.of("say what your study investigates", builds_on=Idea.handed_out(5).name)
+IDEA = Idea.of(
+    "een blok meetrainen tegen een head met evenveel parameters op de bevroren tokens",
+    builds_on="sparkly-wolf-04",
+)
 
 # What do you expect to happen, and why? One line, written before you run. It is stored
 # with the study and never checked: it is there so the result can surprise you.
-EXPECTS = "say what you expect, and why"
+EXPECTS = "het blok wint; ik denk niet dat het aan de parameters ligt"
 
 # Which metric does the search maximise? "accuracy", or "macro_recall" when every count
 # should count as much. Every run logs both, and every metric per class.
@@ -87,24 +90,26 @@ SPACE = Space(
     {
         "dataset": "clevr-count",
         "encoder": "dinov2-small",
-        "unfrozen": Int(1, 3),
+        # een blok van dinov2-small heeft ~1.78M parameters; een head van depth 2 en
+        # width 1152 op een pool van 384 ook (384*1152 + 1152*1152 = 1.77M)
+        "unfrozen": Int(0, 1),
         "start": "pretrained",
-        "n_labels": 1000,
-        "lr": 1e-3,
-        "lr_blocks": Float(1e-5, 3e-4, log=True),
-        "schedule": Choice(["constant", "warmup-cosine", "warmup-linear"]),
+        "n_labels": 4000,
+        "lr": 0.0024,  # de lr van de winnaar van joost-pool-als-knelpunt
+        "lr_blocks": 3e-5,
+        "schedule": "warmup-cosine",
         "weight_decay": 0.01,
         "pool": "mean",
-        "attend": False,
-        "depth": 0,
-        "width": 64,
+        "attend": True,  # de beste pool zonder blok
+        "depth": Choice([0, 2]),
+        "width": 1152,
         "dropout": 0.0,
         "epochs": EPOCHS,
     }
 )
 
 # How many minutes do you give this study, on this machine?
-MINUTES = 30
+MINUTES = 75
 
 logger.remove()
 logger.add(sys.stderr, level="WARNING")
