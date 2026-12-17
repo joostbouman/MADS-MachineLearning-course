@@ -139,7 +139,15 @@ def main() -> None:
     # No pruner: every run takes the same number of steps, and a run with a schedule
     # that decays late is behind in its first epochs without being worse at its last.
     exercise = Exercise(
-        HARNESS, questions, SPACE, DESIGN, make_model, Path(designs.__file__).resolve()
+        HARNESS,
+        questions,
+        SPACE,
+        DESIGN,
+        make_model,
+        Path(designs.__file__).resolve(),
+        sampler=optuna.samplers.RandomSampler(),
+        pruner=optuna.pruners.NopPruner(),
+        like="lesson5-notebook",
     )
     exercise.run()
 

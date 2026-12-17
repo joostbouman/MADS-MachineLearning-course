@@ -127,7 +127,15 @@ def main() -> None:
     # heads the Pareto front asks about. Every run stops by itself once its validation
     # accuracy settles (harness.py).
     exercise = Exercise(
-        HARNESS, questions, SPACE, DESIGN, make_model, Path(designs.__file__).resolve()
+        HARNESS,
+        questions,
+        SPACE,
+        DESIGN,
+        make_model,
+        Path(designs.__file__).resolve(),
+        sampler=optuna.samplers.RandomSampler(),
+        pruner=optuna.pruners.NopPruner(),
+        like="lesson3-notebook",
     )
     exercise.run()
 
