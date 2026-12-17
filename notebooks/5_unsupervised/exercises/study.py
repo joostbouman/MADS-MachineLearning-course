@@ -34,19 +34,19 @@ from hpo.search import Choice, Config, Float, Int, Space
 
 # What is your study called? Your first name, a dash, and what it studies, in lowercase
 # letters, digits and dashes: "sam-two-blocks-from-scratch".
-STUDY = "joost-lr-warmup-linear"
+STUDY = "joost-lr-blok-1e-5-cosine"
 
 # What does your study investigate, in a few words of your own? `builds_on` names the
 # idea yours starts from: the exercise as handed out (below), or an idea of the class by
 # its name as `make dashboard LESSON=5` shows it: builds_on="blissful-bee-18".
 IDEA = Idea.of(
-    "1 blok mee trainen (lr 1e-5) plus de grote head, met warmup-linear",
-    builds_on="amusing-oyster-94",
+    "1 blok mee trainen (lr 1e-5) plus de grote head, met warmup-cosine zoals studie 2: alleen de lr van het blok verschilt",
+    builds_on="wispy-tardigrade-08",
 )
 
 # What do you expect to happen, and why? One line, written before you run. It is stored
 # with the study and never checked: it is there so the result can surprise you.
-EXPECTS = "weet ik nog niet; ik wil zien wat een lage lr van het blok (1e-5) met warmup-linear doet"
+EXPECTS = "een betere vergelijking met studie 2: alleen de lr van het blok (1e-5 tegen 3e-5) verschilt"
 
 # Which metric does the search maximise? "accuracy", or "macro_recall" when every count
 # should count as much. Every run logs both, and every metric per class.
@@ -97,7 +97,7 @@ SPACE = Space(
         "n_labels": 4000,
         "lr": Float(1e-3, 1e-2, log=True),  # de head; 0.0024 won eerder
         "lr_blocks": 1e-5,  # Joosts keuze voor het blok
-        "schedule": "warmup-linear",
+        "schedule": "warmup-cosine",
         "weight_decay": 0.01,
         "pool": "mean",
         "attend": True,  # de beste pool zonder blok
