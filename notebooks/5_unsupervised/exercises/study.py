@@ -34,19 +34,19 @@ from hpo.search import Choice, Config, Float, Int, Space
 
 # What is your study called? Your first name, a dash, and what it studies, in lowercase
 # letters, digits and dashes: "sam-two-blocks-from-scratch".
-STUDY = "joost-twee-blokken-lage-lr"
+STUDY = "joost-drie-blokken-lage-lr"
 
 # What does your study investigate, in a few words of your own? `builds_on` names the
 # idea yours starts from: the exercise as handed out (below), or an idea of the class by
 # its name as `make dashboard LESSON=5` shows it: builds_on="blissful-bee-18".
 IDEA = Idea.of(
-    "2 blokken mee trainen met de laagste lr die ik gebruikte (1e-5), plus de grote head en warmup-cosine zoals studie 4",
-    builds_on="vigorous-raccoon-39",
+    "alle 3 blokken die hier kunnen meetrainen, met lr 1e-5, verder alles gelijk aan studie 5 (2 blokken)",
+    builds_on="feathery-mule-08",
 )
 
 # What do you expect to happen, and why? One line, written before you run. It is stored
 # with the study and never checked: it is there so the result can surprise you.
-EXPECTS = "ik wil zien of een extra blok helpt als de lr van de blokken laag blijft"
+EXPECTS = "ik wil zien of een derde blok nog meer helpt, zoals het tweede blok 4 punt opleverde"
 
 # Which metric does the search maximise? "accuracy", or "macro_recall" when every count
 # should count as much. Every run logs both, and every metric per class.
@@ -92,11 +92,11 @@ SPACE = Space(
         "encoder": "dinov2-small",
         # een blok van dinov2-small heeft ~1.78M parameters; een head van depth 2 en
         # width 1152 op een pool van 384 ook (384*1152 + 1152*1152 = 1.77M)
-        "unfrozen": 2,
+        "unfrozen": 3,
         "start": "pretrained",
         "n_labels": 4000,
         "lr": Float(1e-3, 1e-2, log=True),  # de head; 0.0024 won eerder
-        "lr_blocks": 1e-5,  # de laagste lr die Joost gebruikte, nu voor 2 blokken
+        "lr_blocks": 1e-5,  # de laagste lr die Joost gebruikte, nu voor 3 blokken
         "schedule": "warmup-cosine",
         "weight_decay": 0.01,
         "pool": "mean",
